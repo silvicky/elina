@@ -14,6 +14,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.TemplateStructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.network.chat.Component;
@@ -143,8 +144,8 @@ public class Locate
         Identifier structureId = structureRegistryKey.identifier();
         Identifier dimensionId = serverWorld.dimension().identifier();
         return getServerState(serverWorld.getServer()).visitedStructure
-                .computeIfAbsent(structureId,i->new HashMap<>())
-                .computeIfAbsent(dimensionId,i->new HashSet<>());
+                .computeIfAbsent(structureId, _ ->new HashMap<>())
+                .computeIfAbsent(dimensionId, _ ->new HashSet<>());
     }
     private static int find(CommandSourceStack source, ResourceOrTagKeyArgument.Result<Structure> predicate) throws CommandSyntaxException
     {
@@ -164,8 +165,9 @@ public class Locate
                         world.registryAccess(),
                         world.getChunkSource().getGenerator(),
                         world.getChunkSource().getGenerator().getBiomeSource(),
+                        world.getChunkSource().randomState().createClimateSampler(SamplerContext.EMPTY_UNCACHED),
                         world.getChunkSource().randomState(),
-                        world.getStructureManager(),
+                        world.getStructureTemplateManager(),
                         world.getSeed(),
                         pos,
                         world,

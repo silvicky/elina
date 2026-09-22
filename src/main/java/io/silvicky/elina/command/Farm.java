@@ -50,7 +50,7 @@ public class Farm
 {
     public static final String ITEM = "item";
     public static final SimpleCommandExceptionType FARM_NOT_FOUND=new SimpleCommandExceptionType(Component.literal("Farm not found."));
-    public static final CommandBuildContext commandRegistryAccess= Commands.createValidationContext(VanillaRegistries.createLookup());
+    public static final CommandBuildContext commandRegistryAccess= Commands.createValidationContext(VanillaRegistries.createWorldLookup());
     private static class FarmSuggestionProvider implements SuggestionProvider<CommandSourceStack>
     {
         @Override
