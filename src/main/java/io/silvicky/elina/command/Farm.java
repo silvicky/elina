@@ -1,29 +1,29 @@
 package io.silvicky.elina.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.silvicky.elina.common.DistanceCalculator;
 import io.silvicky.elina.webmap.WebMapStorage;
 import io.silvicky.elina.webmap.farm.FarmInfo;
 import io.silvicky.elina.webmap.farm.FarmLookup;
-import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.commands.arguments.item.ItemArgument;
-import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -41,6 +41,7 @@ import static io.silvicky.elina.command.Locate.POS;
 import static io.silvicky.elina.command.Map.*;
 import static io.silvicky.elina.common.Util.collectionToString;
 import static io.silvicky.elina.common.Util.getPlayerUuid;
+import static io.silvicky.elina.common.Util.suggestionLevel;
 import static io.silvicky.elina.webmap.api.APIEntry.refresh;
 import static java.lang.String.format;
 import static net.minecraft.commands.Commands.argument;
@@ -50,24 +51,25 @@ public class Farm
 {
     public static final String ITEM = "item";
     public static final SimpleCommandExceptionType FARM_NOT_FOUND=new SimpleCommandExceptionType(Component.literal("Farm not found."));
-    public static final CommandBuildContext commandRegistryAccess= Commands.createValidationContext(VanillaRegistries.createWorldLookup());
-    private static class FarmSuggestionProvider implements SuggestionProvider<CommandSourceStack>
+    private static class FarmSuggestionProvider implements ServerOnlyCustomSuggestion
     {
         @Override
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> commandContext, SuggestionsBuilder suggestionsBuilder) throws CommandSyntaxException
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> commandContext, SuggestionsBuilder suggestionsBuilder)
         {
-            ServerLevel world= DimensionArgument.getDimension(commandContext,DIMENSION);
+            ServerLevel world=suggestionLevel(server,commandContext,DIMENSION);
+            if(world==null)return suggestionsBuilder.buildFuture();
             for (String id:getFarmMap(world).keySet()) suggestionsBuilder.suggest(id);
             return suggestionsBuilder.buildFuture();
         }
     }
-    private static class FarmItemSuggestionProvider implements SuggestionProvider<CommandSourceStack>
+    private static class FarmItemSuggestionProvider implements ServerOnlyCustomSuggestion
     {
         @Override
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> commandContext, SuggestionsBuilder suggestionsBuilder) throws CommandSyntaxException
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> commandContext, SuggestionsBuilder suggestionsBuilder)
         {
-            ServerLevel world= DimensionArgument.getDimension(commandContext,DIMENSION);
-            FarmInfo info=getFarmMap(world).get(StringArgumentType.getString(commandContext,ID));
+            ServerLevel world=suggestionLevel(server,commandContext,DIMENSION);
+            if(world==null)return suggestionsBuilder.buildFuture();
+            FarmInfo info=getFarmMap(world).get(StringArgument.getString(commandContext,ID));
             if(info==null)return suggestionsBuilder.buildFuture();
             for (Identifier id:info.items()) suggestionsBuilder.suggest(id.toString());
             return suggestionsBuilder.buildFuture();
@@ -76,52 +78,52 @@ public class Farm
     public static LiteralArgumentBuilder<CommandSourceStack> farmArgumentBuilder
             = literal("farm")
             .then(literal("add")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(ID, StringArgumentType.string())
-                                    .suggests(new FarmSuggestionProvider())
-                                    .then(argument(POS,new BlockPosArgument())
-                                            .then(argument(LABEL,StringArgumentType.string())
-                                                    .then(argument(DETAIL,StringArgumentType.string())
-                                                            .executes(ctx->add(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID), BlockPosArgument.getBlockPos(ctx,POS),StringArgumentType.getString(ctx,LABEL),StringArgumentType.getString(ctx,DETAIL)))))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(ID, StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new FarmSuggestionProvider()))
+                                    .then(argument(POS,BlockPosArgument.blockPos())
+                                            .then(argument(LABEL,StringArgument.string())
+                                                    .then(argument(DETAIL,StringArgument.string())
+                                                            .executes(ctx->add(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID), BlockPosArgument.getBlockPos(ctx,POS),StringArgument.getString(ctx,LABEL),StringArgument.getString(ctx,DETAIL)))))))))
             .then(literal("del")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(ID,StringArgumentType.string())
-                                    .suggests(new FarmSuggestionProvider())
-                                    .executes(ctx-> delete(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(ID,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new FarmSuggestionProvider()))
+                                    .executes(ctx-> delete(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID))))))
             .then(literal("list")
-                    .then(argument(DIMENSION,new DimensionArgument())
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
                             .executes(ctx->list(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION)))))
             .then(literal("additem")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(ID,StringArgumentType.string())
-                                    .suggests(new FarmSuggestionProvider())
-                                    .then(argument(ITEM, ItemArgument.item(commandRegistryAccess))
-                                            .executes(ctx-> addItem(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID), ItemArgument.getItem(ctx,ITEM)))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(ID,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new FarmSuggestionProvider()))
+                                    .then(argument(ITEM, ItemArgument.item())
+                                            .executes(ctx-> addItem(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID), ItemArgument.getItem(ctx,ITEM)))))))
             .then(literal("delitem")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(ID,StringArgumentType.string())
-                                    .suggests(new FarmSuggestionProvider())
-                                    .then(argument(ITEM, ItemArgument.item(commandRegistryAccess))
-                                            .suggests(new FarmItemSuggestionProvider())
-                                            .executes(ctx-> deleteItem(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID), ItemArgument.getItem(ctx,ITEM)))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(ID,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new FarmSuggestionProvider()))
+                                    .then(argument(ITEM, ItemArgument.item())
+                                            .suggests(SuggestionProviders.serverOnly(new FarmItemSuggestionProvider()))
+                                            .executes(ctx-> deleteItem(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID), ItemArgument.getItem(ctx,ITEM)))))))
             .then(literal("listitem")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(ID,StringArgumentType.string())
-                                    .suggests(new FarmSuggestionProvider())
-                                    .executes(ctx-> listItem(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(ID,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new FarmSuggestionProvider()))
+                                    .executes(ctx-> listItem(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID))))))
             .then(literal("find")
-                    .then(argument(ITEM, ItemArgument.item(commandRegistryAccess))
+                    .then(argument(ITEM, ItemArgument.item())
                             .executes(ctx-> find(ctx.getSource(), ItemArgument.getItem(ctx,ITEM)))
-                            .then(argument(DIMENSION,new DimensionArgument())
-                                    .then(argument(POS,new BlockPosArgument())
+                            .then(argument(DIMENSION,DimensionArgument.dimension())
+                                    .then(argument(POS,BlockPosArgument.blockPos())
                                             .executes(ctx->find(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION), Vec3.atLowerCornerOf(BlockPosArgument.getBlockPos(ctx,POS)), ItemArgument.getItem(ctx,ITEM)))))))
             .then(literal("build")
                             .executes(ctx-> build(ctx.getSource()))
-                            .then(argument(DIMENSION,new DimensionArgument())
-                                    .then(argument(POS,new BlockPosArgument())
+                            .then(argument(DIMENSION,DimensionArgument.dimension())
+                                    .then(argument(POS,BlockPosArgument.blockPos())
                                             .executes(ctx->build(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION), Vec3.atLowerCornerOf(BlockPosArgument.getBlockPos(ctx,POS)))))))
             .then(literal("findadv")
-                    .then(argument(ITEM, ItemArgument.item(commandRegistryAccess))
+                    .then(argument(ITEM, ItemArgument.item())
                             .executes(ctx-> findAdvanced(ctx.getSource(), ItemArgument.getItem(ctx,ITEM)))));
     public static HashMap<String, FarmInfo> getFarmMap(ServerLevel world)
     {

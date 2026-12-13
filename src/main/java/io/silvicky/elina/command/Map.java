@@ -1,20 +1,23 @@
 package io.silvicky.elina.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.silvicky.elina.webmap.WebMapStorage;
 import io.silvicky.elina.webmap.entities.Point;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
@@ -25,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
 import static io.silvicky.elina.StateSaver.getServerState;
 import static io.silvicky.elina.command.Locate.DIMENSION;
 import static io.silvicky.elina.command.Locate.POS;
+import static io.silvicky.elina.common.Util.suggestionLevel;
 import static io.silvicky.elina.webmap.api.APIEntry.refresh;
 import static java.lang.String.format;
 import static net.minecraft.commands.Commands.argument;
@@ -38,23 +42,25 @@ public class Map
     public static final String ID = "id";
     public static final String SET = "set";
     public static final SimpleCommandExceptionType SET_NOT_FOUND=new SimpleCommandExceptionType(Component.literal("Set not found."));
-    private static class SetSuggestionProvider implements SuggestionProvider<CommandSourceStack>
+    private static class SetSuggestionProvider implements ServerOnlyCustomSuggestion
     {
         @Override
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> commandContext, SuggestionsBuilder suggestionsBuilder) throws CommandSyntaxException
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> commandContext, SuggestionsBuilder suggestionsBuilder)
         {
-            ServerLevel world= DimensionArgument.getDimension(commandContext,DIMENSION);
+            ServerLevel world=suggestionLevel(server,commandContext,DIMENSION);
+            if(world==null)return suggestionsBuilder.buildFuture();
             for (String id:getSetMap(world).keySet()) suggestionsBuilder.suggest(id);
             return suggestionsBuilder.buildFuture();
         }
     }
-    private static class PointSuggestionProvider implements SuggestionProvider<CommandSourceStack>
+    private static class PointSuggestionProvider implements ServerOnlyCustomSuggestion
     {
         @Override
-        public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> commandContext, SuggestionsBuilder suggestionsBuilder) throws CommandSyntaxException
+        public CompletableFuture<Suggestions> generate(MinecraftServer server, CommandContext<? extends SuggestionContext> commandContext, SuggestionsBuilder suggestionsBuilder)
         {
-            ServerLevel world= DimensionArgument.getDimension(commandContext,DIMENSION);
-            String set=StringArgumentType.getString(commandContext,SET);
+            ServerLevel world=suggestionLevel(server,commandContext,DIMENSION);
+            if(world==null)return suggestionsBuilder.buildFuture();
+            String set=StringArgument.getString(commandContext,SET);
             HashMap<String,Point> pointMap=getPointMap(world,set);
             if(pointMap==null)return suggestionsBuilder.buildFuture();
             for (String id:pointMap.keySet()) suggestionsBuilder.suggest(id);
@@ -64,41 +70,41 @@ public class Map
     public static LiteralArgumentBuilder<CommandSourceStack> mapArgumentBuilder
             = literal("map")
             .then(literal("add")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(SET,StringArgumentType.string())
-                                    .suggests(new SetSuggestionProvider())
-                                    .then(argument(ID,StringArgumentType.string())
-                                            .suggests(new PointSuggestionProvider())
-                                            .then(argument(POS,new BlockPosArgument())
-                                                    .then(argument(ICON, IntegerArgumentType.integer())
-                                                            .then(argument(LABEL,StringArgumentType.string())
-                                                                    .then(argument(DETAIL,StringArgumentType.string())
-                                                                            .executes(ctx-> add(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID),StringArgumentType.getString(ctx,SET), BlockPosArgument.getBlockPos(ctx,POS),IntegerArgumentType.getInteger(ctx, ICON),StringArgumentType.getString(ctx,LABEL),StringArgumentType.getString(ctx,DETAIL)))))))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(SET,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new SetSuggestionProvider()))
+                                    .then(argument(ID,StringArgument.string())
+                                            .suggests(SuggestionProviders.serverOnly(new PointSuggestionProvider()))
+                                            .then(argument(POS,BlockPosArgument.blockPos())
+                                                    .then(argument(ICON, IntegerArgument.integer())
+                                                            .then(argument(LABEL,StringArgument.string())
+                                                                    .then(argument(DETAIL,StringArgument.string())
+                                                                            .executes(ctx-> add(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID),StringArgument.getString(ctx,SET), BlockPosArgument.getBlockPos(ctx,POS),IntegerArgument.getInteger(ctx, ICON),StringArgument.getString(ctx,LABEL),StringArgument.getString(ctx,DETAIL)))))))))))
             .then(literal("del")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(SET,StringArgumentType.string())
-                                    .suggests(new SetSuggestionProvider())
-                                    .then(argument(ID,StringArgumentType.string())
-                                            .suggests(new PointSuggestionProvider())
-                                            .executes(ctx-> delete(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,ID),StringArgumentType.getString(ctx,SET)))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(SET,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new SetSuggestionProvider()))
+                                    .then(argument(ID,StringArgument.string())
+                                            .suggests(SuggestionProviders.serverOnly(new PointSuggestionProvider()))
+                                            .executes(ctx-> delete(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,ID),StringArgument.getString(ctx,SET)))))))
             .then(literal("list")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(SET,StringArgumentType.string())
-                                    .suggests(new SetSuggestionProvider())
-                                    .executes(ctx->list(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,SET))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(SET,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new SetSuggestionProvider()))
+                                    .executes(ctx->list(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,SET))))))
             .then(literal("addset")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(SET,StringArgumentType.string())
-                                    .suggests(new SetSuggestionProvider())
-                                    .then(argument(LABEL,StringArgumentType.string())
-                                            .executes(ctx->addSet(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,SET),StringArgumentType.getString(ctx,LABEL)))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(SET,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new SetSuggestionProvider()))
+                                    .then(argument(LABEL,StringArgument.string())
+                                            .executes(ctx->addSet(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,SET),StringArgument.getString(ctx,LABEL)))))))
             .then(literal("delset")
-                    .then(argument(DIMENSION,new DimensionArgument())
-                            .then(argument(SET,StringArgumentType.string())
-                                    .suggests(new SetSuggestionProvider())
-                                    .executes(ctx->deleteSet(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgumentType.getString(ctx,SET))))))
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
+                            .then(argument(SET,StringArgument.string())
+                                    .suggests(SuggestionProviders.serverOnly(new SetSuggestionProvider()))
+                                    .executes(ctx->deleteSet(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION),StringArgument.getString(ctx,SET))))))
             .then(literal("listset")
-                    .then(argument(DIMENSION,new DimensionArgument())
+                    .then(argument(DIMENSION,DimensionArgument.dimension())
                             .executes(ctx->listSet(ctx.getSource(), DimensionArgument.getDimension(ctx,DIMENSION)))));
     public static HashMap<String, Point> getPointMap(ServerLevel world, String set)
     {

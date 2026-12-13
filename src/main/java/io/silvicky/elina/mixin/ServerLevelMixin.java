@@ -19,7 +19,7 @@ import java.util.concurrent.Executor;
 public class ServerLevelMixin
 {
     @Inject(method = "<init>",at= @At(value = "INVOKE", target = "Lnet/minecraft/world/level/dimension/LevelStem;generator()Lnet/minecraft/world/level/chunk/ChunkGenerator;",shift = At.Shift.AFTER))
-    private void inject(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess levelStorage, ServerLevelData levelData, ResourceKey<?> dimension, LevelStem levelStem, boolean isDebug, long biomeZoomSeed, List<?> customSpawners, boolean tickTime, CallbackInfo ci)
+    private void inject(MinecraftServer server, Executor executor, LevelStorageSource.LevelStorageAccess levelStorage, ServerLevelData levelData, ResourceKey<?> dimension, LevelStem levelStem, List<?> customSpawners, boolean isDebug, CallbackInfo ci)
     {
         if(Elina.server!=null)return;
         Elina.server=server;

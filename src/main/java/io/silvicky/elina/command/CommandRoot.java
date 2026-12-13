@@ -2,8 +2,8 @@ package io.silvicky.elina.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 
@@ -20,7 +20,7 @@ public class CommandRoot
     {
         dispatcher.register(
                 literal("elina")
-                        .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ALL)))
+                        .requires(new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE))
                         .executes(context->help(context.getSource()))
                         .then(locateArgumentBuilder)
                         .then(mapArgumentBuilder)

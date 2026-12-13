@@ -1,7 +1,7 @@
 package io.silvicky.elina.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -21,21 +21,21 @@ public class FakeWhiteList
     public static LiteralArgumentBuilder<CommandSourceStack> fwlArgumentBuilder
             = literal("fwl")
             .then(literal("add")
-                    .then(argument(LIST, StringArgumentType.word())
-                            .then(argument(KEY, StringArgumentType.word())
-                                    .executes(ctx->add(ctx.getSource(), StringArgumentType.getString(ctx,LIST), StringArgumentType.getString(ctx,KEY))))))
+                    .then(argument(LIST, StringArgument.word())
+                            .then(argument(KEY, StringArgument.word())
+                                    .executes(ctx->add(ctx.getSource(), StringArgument.getString(ctx,LIST), StringArgument.getString(ctx,KEY))))))
             .then(literal("remove")
-                    .then(argument(LIST, StringArgumentType.word())
-                            .then(argument(KEY, StringArgumentType.word())
-                                    .executes(ctx->remove(ctx.getSource(), StringArgumentType.getString(ctx,LIST), StringArgumentType.getString(ctx,KEY))))))
+                    .then(argument(LIST, StringArgument.word())
+                            .then(argument(KEY, StringArgument.word())
+                                    .executes(ctx->remove(ctx.getSource(), StringArgument.getString(ctx,LIST), StringArgument.getString(ctx,KEY))))))
             .then(literal("list")
-                    .then(argument(LIST, StringArgumentType.word())
-                            .executes(ctx->list(ctx.getSource(), StringArgumentType.getString(ctx,LIST)))))
+                    .then(argument(LIST, StringArgument.word())
+                            .executes(ctx->list(ctx.getSource(), StringArgument.getString(ctx,LIST)))))
             .then(literal("do")
-                    .then(argument(LIST, StringArgumentType.word())
-                            .then(argument(PATTERN, StringArgumentType.string())
-                                    .then(argument(COMMAND, StringArgumentType.greedyString())
-                                            .executes(ctx->doIt(ctx.getSource(),StringArgumentType.getString(ctx,LIST),StringArgumentType.getString(ctx,PATTERN),StringArgumentType.getString(ctx,COMMAND)))))));
+                    .then(argument(LIST, StringArgument.word())
+                            .then(argument(PATTERN, StringArgument.string())
+                                    .then(argument(COMMAND, StringArgument.greedyString())
+                                            .executes(ctx->doIt(ctx.getSource(),StringArgument.getString(ctx,LIST),StringArgument.getString(ctx,PATTERN),StringArgument.getString(ctx,COMMAND)))))));
     private static int add(CommandSourceStack source, String list, String key)
     {
         getServerState(source.getServer()).fwlKeys

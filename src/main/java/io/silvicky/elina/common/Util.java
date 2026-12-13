@@ -2,7 +2,11 @@ package io.silvicky.elina.common;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import com.mojang.brigadier.context.CommandContext;
 
 import java.util.Collection;
 
@@ -19,6 +23,12 @@ public class Util
             tot.append(t.toString());
         }
         return tot.toString();
+    }
+    @SuppressWarnings("unchecked")
+    public static ServerLevel suggestionLevel(MinecraftServer server, CommandContext<?> context, String argument)
+    {
+        ResourceKey<Level> key=(ResourceKey<Level>) context.getArgument(argument, ResourceKey.class);
+        return key==null?null:server.getLevel(key);
     }
     public static final String OVERWORLD="overworld";
     public static final String NETHER="the_nether";
