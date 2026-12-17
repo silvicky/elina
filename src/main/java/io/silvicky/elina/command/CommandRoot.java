@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 
 import static io.silvicky.elina.command.FakeWhiteList.fwlArgumentBuilder;
 import static io.silvicky.elina.command.Farm.farmArgumentBuilder;
+import static io.silvicky.elina.command.FlyBreak.flyBreakArgumentBuilder;
 import static io.silvicky.elina.command.Locate.locateArgumentBuilder;
 import static io.silvicky.elina.command.Map.mapArgumentBuilder;
 import static io.silvicky.elina.command.Subway.subwayArgumentBuilder;
@@ -26,7 +27,8 @@ public class CommandRoot
                         .then(mapArgumentBuilder)
                         .then(subwayArgumentBuilder)
                         .then(farmArgumentBuilder)
-                        .then(fwlArgumentBuilder));
+                        .then(fwlArgumentBuilder)
+                        .then(flyBreakArgumentBuilder));
     }
     private static int help(CommandSourceStack source)
     {

@@ -36,6 +36,12 @@ When all the source materials are available, an approximate "crafting pathway" c
 
 This is really my favorite part of this mod, as it makes getting started in a new server or world very simple.
 
+### *flybreak*
+
+A server-side replacement for FlyBreak: removes the mining speed penalty while airborne, so blocks can be broken at normal speed.
+
+Toggle it with `/elina flybreak on` / `off` (bare `/elina flybreak` shows the current state). Enabled by default and stored with the world data.
+
 ## About the name
 
 "Elina" could be a single name or concatenation of something, or nothing.

@@ -17,6 +17,9 @@
 	"entrypoints": {
 		"main": [
 			"io.silvicky.elina.Elina"
+		],
+		"client": [
+			"io.silvicky.elina.client.ElinaClient"
 		]
 	},
 	"mixins": [
