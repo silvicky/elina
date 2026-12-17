@@ -23,13 +23,16 @@
 		]
 	},
 	"mixins": [
-		"elina.mixins.json"
+		"elina.mixins.json",
+		"tabtps-fabric.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.16.9",
 		"minecraft": ">=26.1",
 		"java": ">=21",
-		"fabric-api": "*"
+		"fabric-api": "*",
+		"adventure-platform-fabric": "*",
+		"fabric-permissions-api-v0": "*"
 	},
 	"suggests": {
 		"another-mod": "*"

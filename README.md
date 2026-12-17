@@ -42,6 +42,14 @@ A server-side replacement for FlyBreak: removes the mining speed penalty while a
 
 Toggle it with `/elina flybreak on` / `off` (bare `/elina flybreak` shows the current state). Enabled by default and stored with the world data.
 
+### *tabtps*
+
+A bundled copy of [TabTPS](https://github.com/jpenilla/TabTPS) by Jason Penilla (jmp), licensed under the MIT License (see `src/main/java/xyz/jpenilla/tabtps/LICENSE.txt`), with its Cloud command dependency replaced by a small Brigadier command layer.
+
+Shows server TPS/MSPT, memory and player pings, and provides tab list, action bar and boss bar performance displays configured in `config/TabTPS`.
+
+Commands are under `/elina`: `tabtps about`, `tabtps reload`, `tabtps toggle tab|actionbar|bossbar`, `ping [target] [page]`, `pingall [page]`, `tickinfo` (aliases `mspt`, `tps`) and `memory` (aliases `mem`, `ram`). Permissions use the original `tabtps.*` permission nodes (e.g. `tabtps.tps`, `tabtps.ping`, `tabtps.ping.others`, `tabtps.reload`).
+
 ## About the name
 
 "Elina" could be a single name or concatenation of something, or nothing.

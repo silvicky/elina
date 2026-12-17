@@ -2,6 +2,7 @@ package io.silvicky.elina.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.PermissionProviderCheck;
 import net.minecraft.commands.CommandSourceStack;
@@ -19,16 +20,20 @@ public class CommandRoot
 {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher)
     {
-        dispatcher.register(
-                literal("elina")
-                        .requires(new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE))
-                        .executes(context->help(context.getSource()))
-                        .then(locateArgumentBuilder)
-                        .then(mapArgumentBuilder)
-                        .then(subwayArgumentBuilder)
-                        .then(farmArgumentBuilder)
-                        .then(fwlArgumentBuilder)
-                        .then(flyBreakArgumentBuilder));
+        LiteralArgumentBuilder<CommandSourceStack> root = literal("elina")
+                .requires(new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE))
+                .executes(context->help(context.getSource()))
+                .then(locateArgumentBuilder)
+                .then(mapArgumentBuilder)
+                .then(subwayArgumentBuilder)
+                .then(farmArgumentBuilder)
+                .then(fwlArgumentBuilder)
+                .then(flyBreakArgumentBuilder);
+        for (LiteralArgumentBuilder<CommandSourceStack> builder : TabTps.argumentBuilders())
+        {
+            root.then(builder);
+        }
+        dispatcher.register(root);
     }
     private static int help(CommandSourceStack source)
     {

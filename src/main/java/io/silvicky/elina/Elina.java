@@ -2,6 +2,7 @@ package io.silvicky.elina;
 
 import io.silvicky.elina.command.CommandRoot;
 import io.silvicky.elina.flybreak.FlyBreakSync;
+import io.silvicky.elina.tabtps.ElinaTabTPSPlatform;
 import io.silvicky.elina.webmap.api.APIEntry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -25,5 +26,6 @@ public class Elina implements ModInitializer {
 		CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> CommandRoot.register(dispatcher));
 		APIEntry.register();
 		FlyBreakSync.register();
+		ElinaTabTPSPlatform.initialize();
 	}
 }
